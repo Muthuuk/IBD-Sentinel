@@ -7,7 +7,7 @@
   const M = window.IBDModel;
   const C = window.Charts;
   const W = M.W;
-  const state = { triage: null, score: null, tw: null, flare: null, plan: null, gj: null, stoma: null, prev: null, trend: null };
+  const state = { triage: null, score: null, tw: null, flare: null, plan: null, gj: null, stoma: null, prev: null, trend: null, moSource: null };
 
   const checkList = (items, cls) => h("div", {}, ...items.map((s) => h("label", { class: "check" }, h("input", { type: "checkbox", value: s.id, class: cls }), s.text)));
   const ticked = (cls) => [...document.querySelectorAll("." + cls + ":checked")].map((i) => i.value);
@@ -220,15 +220,72 @@
   }
 
   /* ---------- 8. Monitoring charts ---------- */
+  // Test people for this screen: real, anonymised participants from the open IBDMDB study (data/ibdmdb_visits.csv),
+  // loaded on first use, plus one made-up worked example (David).
+  let cohort = null;
+  async function loadCohort() {
+    if (cohort) return cohort;
+    const txt = await (await fetch("data/ibdmdb_visits.csv")).text();
+    const [head, ...rows] = txt.trim().split(/\r?\n/);
+    const cols = head.split(",");
+    const people = {};
+    rows.forEach((line) => {
+      const r = {}; line.split(",").forEach((v, i) => (r[cols[i]] = v));
+      (people[r.pid] = people[r.pid] || []).push(r);
+    });
+    cohort = Object.entries(people)
+      .map(([pid, visits]) => ({ pid, visits: visits.filter((v) => v.calprot_known === "1" && v.calprotectin !== "") }))
+      .filter((p) => p.visits.length >= 3 && ["CD", "UC"].includes(p.visits[0].diagnosis));
+    return cohort;
+  }
+  const DX = { CD: "Crohn's", UC: "colitis" };
+  async function fillPeople() {
+    const sel = $("#mo_person"); if (!sel || sel.options.length > 1) return;
+    try {
+      (await loadCohort()).forEach((p) => {
+        const v = p.visits[0];
+        sel.append(h("option", { value: p.pid }, `${p.pid} - ${DX[v.diagnosis]}, age ${Math.round(+v.age)}, ${v.male === "1" ? "male" : "female"}, ${p.visits.length} visits`));
+      });
+    } catch (e) { sel.append(h("option", { value: "" }, "Could not load the study data")); }
+  }
+  function loadPerson() {
+    const p = (cohort || []).find((x) => x.pid === val("mo_person")); if (!p) return;
+    const v = p.visits.slice(-8); // the last 8 visits keep the chart readable
+    $("#mo_fc").value = v.map((r) => Math.round(+r.calprotectin)).join(", ");
+    $("#mo_sc").value = v.map((r) => (r.score === "" ? "" : Math.round(+r.score))).filter((x) => x !== "").join(", ");
+    $("#mo_crp").value = "";
+    const last = v[v.length - 1];
+    $("#mo_dx").value = last.diagnosis; $("#mo_age").value = Math.round(+last.age); $("#mo_bio").checked = last.biologic === "1" || last.biologic === "1.0";
+    state.moSource = `IBDMDB participant ${p.pid} (real, anonymised research data; the study did not record CRP)`;
+    runMonitor();
+  }
+  function loadDavid() {
+    $("#mo_fc").value = "310, 180, 90, 85, 190"; $("#mo_sc").value = "7, 5, 3, 2, 4"; $("#mo_crp").value = "24, 12, 4, 3, 6";
+    $("#mo_dx").value = "CD"; $("#mo_age").value = 38; $("#mo_bio").checked = true;
+    state.moSource = "David (made-up worked example)";
+    runMonitor();
+  }
   function renderMonitor(p) {
     p.append(h("div", { class: "card" },
       h("h2", {}, "Monitoring charts for one person"),
-      h("p", { class: "hint" }, "Type results from successive visits, separated by commas (oldest first). The agent draws the trend against the action lines and spots doubling or steady rises - often the first sign of a flare, before symptoms."),
+      h("p", { class: "hint" }, "Type results from successive visits, separated by commas (oldest first), or load a test person below. Two things then happen: safety rules check the trend against the action lines and spot doubling or steady rises, and the AI flare model estimates the chance the disease is active at the next review."),
+      h("h3", {}, "Load a test person"),
+      h("div", { class: "grid2" },
+        h("div", {}, h("label", { for: "mo_person" }, "Real, anonymised person from the open IBDMDB study"), h("select", { id: "mo_person" }, h("option", { value: "" }, "Choose a person..."))),
+        h("div", { class: "row" }, h("button", { class: "btn3d light", type: "button", onclick: loadPerson }, "Load this person"),
+          h("button", { class: "btn3d light", type: "button", onclick: loadDavid }, "Load example: David"))),
+      h("h3", {}, "Results over time"),
       h("div", { class: "grid2" },
         h("div", {}, h("label", { for: "mo_fc" }, "Faecal calprotectin results"), h("input", { type: "text", id: "mo_fc" })),
         h("div", {}, h("label", { for: "mo_sc" }, "Activity scores (HBI or SCCAI)"), h("input", { type: "text", id: "mo_sc" })),
         h("div", {}, h("label", { for: "mo_crp" }, "CRP results (mg/L)"), h("input", { type: "text", id: "mo_crp" }))),
-      h("div", { class: "row" }, h("button", { class: "btn3d", type: "button", onclick: runMonitor }, "Draw charts")), h("div", { id: "moOut" })));
+      h("h3", {}, "About the person (used by the AI forecast)"),
+      h("div", { class: "grid2" },
+        select("mo_dx", "Diagnosis", [["CD", "Crohn's disease"], ["UC", "Ulcerative colitis"]]),
+        field("mo_age", "Age (years)", { min: "0" }),
+        h("label", { class: "check" }, h("input", { type: "checkbox", id: "mo_bio" }), "On a biologic")),
+      h("div", { class: "row" }, h("button", { class: "btn3d", type: "button", onclick: () => { state.moSource = null; runMonitor(); } }, "Draw charts and forecast")), h("div", { id: "moOut" })));
+    fillPeople();
   }
   const series = (id) => val(id).split(/[,;\s]+/).filter(Boolean).map(Number).filter((n) => !isNaN(n));
   function runMonitor() {
@@ -238,13 +295,20 @@
     if (fc.length) { const t = M.trend(fc, { amber: 100, red: 250 }); parts.push(["Calprotectin", t]); out.append(chartBox(C.lines("Faecal calprotectin", fc.map((_, i) => "Visit " + (i + 1)), { Calprotectin: fc }, [{ value: 100, label: "100 watch", colour: "#B9770E" }, { value: 250, label: "250 act", colour: "#C0392B" }], "micrograms/g"))); }
     if (sc.length) { const t = M.trend(sc, { amber: 5, red: 8 }); parts.push(["Activity score", t]); out.append(chartBox(C.lines("Activity score", sc.map((_, i) => "Visit " + (i + 1)), { Score: sc }, [{ value: 5, label: "5 active", colour: "#B9770E" }], "points"))); }
     if (crp.length) { const t = M.trend(crp, { amber: 5, red: 30 }); parts.push(["CRP", t]); out.append(chartBox(C.lines("CRP", crp.map((_, i) => "Visit " + (i + 1)), { CRP: crp }, [{ value: 5, label: "5 upper normal", colour: "#B9770E" }, { value: 30, label: "30", colour: "#C0392B" }], "mg/L"))); }
-    if (!parts.length) { out.innerHTML = `<div class="result amber">Enter at least one series of results.</div>`; return; }
+    if (!parts.length) { out.innerHTML = `<div class="result amber">Enter at least one series of results, or load a test person.</div>`; return; }
     const worst = parts.some(([, t]) => t.colour === "red") ? "red" : parts.some(([, t]) => t.colour === "amber") ? "amber" : "green";
-    const html = `<ul>${parts.map(([n, t]) => `<li><b>${n}:</b> ${esc(t.text)}</li>`).join("")}</ul>`;
+    const src = state.moSource ? `<p class="hint">Data: ${esc(state.moSource)}.</p>` : "";
+    const html = `<h3>Safety rules: trend check</h3>${src}<ul>${parts.map(([n, t]) => `<li><b>${n}:</b> ${esc(t.text)}</li>`).join("")}</ul>`;
+    // AI forecast: the flare model fitted on the IBDMDB visits, applied to the latest results
+    const inp = { diagnosis: val("mo_dx"), score: sc.length ? sc[sc.length - 1] : 0, calprotectin: fc.length ? fc[fc.length - 1] : "", age: val("mo_age"), biologic: $("#mo_bio").checked };
+    const r = M.flareRisk(inp);
+    const ai = h("div", { class: "result " + r.colour, html: `<h3>AI forecast: flare model</h3><p><span class="pill ${r.colour}">${r.level}</span> Chance the disease is active at the next review: <b>${pct(r.probability)}</b>, from the latest results (calprotectin ${inp.calprotectin === "" ? "not given" : inp.calprotectin}, score ${inp.score}).</p><p><b>Suggested action:</b> ${esc(r.action)}</p><p class="hint">The model learned from ${W.flare.n_rows.toLocaleString("en-GB")} visits by ${W.flare.n_people} people in the open IBDMDB study and scored ${W.flare.auroc_logistic.toFixed(2)} (AUROC) on people it had never seen. The bars show what pushed this estimate up (red) or down (green). The rules above always take priority.</p>` });
+    ai.append(Core.bars(r.contributions));
+    out.prepend(ai);
     out.prepend(h("div", { class: "result " + worst, html }));
-    state.trend = parts;
-    Core.trace("Act", `Trend check on ${parts.length} series.`, worst === "red" ? "alert" : "check");
-    Core.addReport("Monitoring trends", out.innerHTML);
+    state.trend = parts; state.flare = Object.assign({ inp }, r);
+    Core.trace("Act", `Trend check on ${parts.length} series; flare model ${pct(r.probability)} (${r.level}).`, worst === "red" || r.level === "High" ? "alert" : "check");
+    Core.addReport("Monitoring trends and flare forecast", out.innerHTML);
   }
 
   /* ---------- 9. Data analytics ---------- */
@@ -337,7 +401,7 @@
     { module: "flare", title: "Forecasting David's next flare", text: "On treatment, David's HBI is 7 and calprotectin 310. The flare model, fitted on the open IBDMDB data, estimates his chance of active disease at the next review and explains why.",
       action: () => { $("#f_dx").value = "CD"; $("#f_score").value = 7; $("#f_fc").value = 310; $("#f_age").value = 38; $("#f_bio").checked = true; runFlare(); } },
     { module: "monitor", title: "Watching the trend", text: "David's calprotectin over five visits: 310, 180, 90, 85, 190. The chart shows it settling and then doubling - an early warning before symptoms return.",
-      action: () => { $("#mo_fc").value = "310, 180, 90, 85, 190"; $("#mo_sc").value = "7, 5, 3, 2, 4"; $("#mo_crp").value = "24, 12, 4, 3, 6"; runMonitor(); } },
+      action: () => loadDavid() },
     { module: "stoma", title: "Margaret: a new ileostomy", text: "Margaret, 67, had her colon removed for colitis. Her ileostomy output has been 1.6, 1.8, 2.1 and 1.9 litres a day, and she feels dizzy and thirsty. The agent detects a high-output stoma with dehydration and gives the standard fluid advice while she contacts the team.",
       action: () => { $("#s_type").value = "ileostomy"; $("#s_out").value = "1.1, 1.6, 1.8, 2.1, 1.9"; setTicks("ss", ["dizzy", "thirst"]); runStoma(); } },
     { module: "prevent", title: "Prevention plan", text: "Sarah's plan, 9 years after her symptoms began, on azathioprine: vaccines, no live vaccines, yearly bloods, sun protection, cervical screening - and her bowel-cancer surveillance colonoscopy is now due.",
