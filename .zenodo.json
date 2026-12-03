@@ -1,0 +1,32 @@
+{
+  "title": "IBD-Sentinel: AI agent for Crohn's disease, ulcerative colitis and stoma care (ABH 2027 research prototype)",
+  "description": "IBD-Sentinel is an explainable AI agent for inflammatory bowel disease. It supports faecal calprotectin triage, activity scoring (HBI, partial Mayo, Truelove and Witts), flare forecasting, treatment planning with a pre-biologic safety gate, the gut-joint link with ankylosing spondylitis, high-output stoma care, prevention planning, monitoring charts and cohort analytics. Its triage and flare models are fitted on the open IBDMDB/HMP2 cohort (Lloyd-Price et al., Nature 2019). It is a research prototype accompanying an ABH 2027 conference paper, not a medical device.",
+  "upload_type": "software",
+  "version": "1.0.0",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Ramachandran, Muthu",
+      "affiliation": "Forti5 Technologies Ltd; CAIDS, University of South Africa (UNISA)",
+      "orcid": "0000-0002-5303-3100"
+    }
+  ],
+  "keywords": [
+    "inflammatory bowel disease",
+    "Crohn's disease",
+    "ulcerative colitis",
+    "stoma",
+    "faecal calprotectin",
+    "ankylosing spondylitis",
+    "AI agent",
+    "explainable AI",
+    "ABH 2027"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Muthuuk/IBD-Sentinel",
+      "relation": "isSupplementTo",
+      "resource_type": "software"
+    }
+  ]
+}

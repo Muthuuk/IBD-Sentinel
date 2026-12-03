@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IBD-Sentinel - User guide</title><link rel="stylesheet" href="css/style.css">
+<style>:root{--brand:#1B4F72;--brand-2:#1B6F7A;}</style></head>
+<body>
+<header class="top"><div><h1>IBD-Sentinel - User guide</h1><p>AI agent for Crohn's disease, ulcerative colitis and stoma care</p></div>
+<nav class="top-actions"><a class="btn3d gold" href="index.html">Open the app</a><a class="btn3d light" href="feedback.html">Give feedback</a></nav></header>
+<div class="page">
+<div class="banner"><b>Please read:</b> IBD-Sentinel is a research prototype for evaluation only. It is not a medical device, does not diagnose, and must not be used for real care decisions. Local IBD, stoma and shared-care protocols always take priority.</div>
+
+<h2>1. What the app does</h2>
+<p>Inflammatory bowel disease (IBD) is a long-term condition in which the immune system inflames the gut. The two main types are <b>Crohn's disease</b>, which can affect any part of the gut, and <b>ulcerative colitis</b>, which affects the large bowel. Some people need an operation that brings the bowel out onto the tummy as a <b>stoma</b>, with a bag to collect waste.</p>
+<p>IBD-Sentinel is an AI agent that supports the whole journey. It helps a GP decide who needs referral, scores how active the disease is, forecasts flares, sets out the treatment ladder with safety checks, links bowel and spine disease (ankylosing spondylitis), supports stoma care, builds a prevention plan, and draws charts of results over time. Its two prediction models were trained on real, open research data from the IBDMDB study (Lloyd-Price et al., <i>Nature</i> 2019).</p>
+<p><b>Who it is for:</b> GPs, gastroenterology and IBD teams, IBD and stoma nurse specialists, rheumatology teams who see ankylosing spondylitis, pharmacists, researchers and students.</p>
+
+<h2>2. Quick start (five minutes)</h2>
+<div class="step"><div class="n">1</div><div>Open the app (the Render link you were sent, or <code>index.html</code> on your computer).</div></div>
+<div class="step"><div class="n">2</div><div>Press <b>▶ Guided tour</b>. Three example patients (Sarah, David and Margaret) take you through every tool in eleven steps, with no typing needed.</div></div>
+<div class="step"><div class="n">3</div><div>Try <b>Symptom triage</b> and <b>Flare forecast</b> with made-up values, and watch the explanation bars change.</div></div>
+<div class="step"><div class="n">4</div><div>Open <b>Data analytics</b> to see the charts from the open data, then <b>Clinic letter</b> to see your results pulled together.</div></div>
+<div class="step"><div class="n">5</div><div>Press <b>Give feedback</b> and complete the form (about 10 minutes).</div></div>
+
+<h2>3. The tools, one by one</h2>
+<p>Each tool is a large 3D button. Press it and the tool opens underneath. The <b>Agent trace</b> panel on the right records each step the agent takes, so you can follow how it reached its answer: <b>Perceive</b> (what it read), <b>Plan</b> (what it decided to do), <b>Act</b> (what it calculated), <b>Check</b> (the safety rules it applied) and <b>Explain</b> (its reasons).</p>
+
+<h3>🔎 Symptom triage</h3>
+<p>For adults with bowel symptoms. Faecal calprotectin is a stool test that rises when the bowel lining is inflamed. The agent first checks for bowel-cancer red flags, because those follow a different, faster pathway. It then applies the York calprotectin pathway (under 100 IBD unlikely; 100-250 repeat; over 250 urgent referral) and adds a model estimate of the chance of IBD.</p>
+<p><b>Example:</b> Sarah, 24, calprotectin 420, diarrhoea, mother with Crohn's: urgent referral, high model estimate.</p>
+
+<h3>📏 Activity scores</h3>
+<p>The Harvey-Bradshaw Index measures how active Crohn's disease is. The partial Mayo score does the same for colitis. The Truelove and Witts check picks out <b>acute severe colitis</b>, which is a medical emergency needing same-day hospital care.</p>
+<p><b>Example:</b> 8 bloody stools a day with a pulse of 104: red emergency alert.</p>
+
+<h3>📈 Flare forecast</h3>
+<p>For people already diagnosed. Using the current activity score, calprotectin, diagnosis, age and treatment, the model estimates the chance that the disease will be active at the next review, about 2-8 weeks later. It was tested on people it had never seen, with an AUROC of 0.84 (where 0.5 is a coin toss and 1.0 is perfect).</p>
+<p><b>Example:</b> David, HBI 7, calprotectin 310, on a biologic: high chance, early review advised.</p>
+
+<h3>💊 Treatment plan</h3>
+<p>Sets out the usual treatment steps from British Society of Gastroenterology and European (ECCO) guidance and adds cautions for this person. These include ankylosing spondylitis, smoking, age over 65, pregnancy, infection and thiopurine safety. A safety gate stays red until tuberculosis, hepatitis, HIV, chickenpox and stool infection checks are recorded before a biologic.</p>
+<p><b>Example:</b> Crohn's with ankylosing spondylitis: prefer adalimumab, infliximab or upadacitinib; avoid IL-17 inhibitors.</p>
+
+<h3>🦴 Gut-joint link</h3>
+<p>The same immune pathway can inflame the spine, gut and eye. In someone with ankylosing spondylitis, the tool looks for gut symptoms and calprotectin and warns about IL-17 inhibitors and painkillers. In someone with IBD, it checks for inflammatory back pain and eye inflammation that need a rheumatology opinion. It links to the companion SpA-Sentinel app.</p>
+
+<h3>🛟 Stoma care</h3>
+<p>Enter daily stoma output and how the person feels. Output above 1.5 litres a day for three days in a row is flagged as a high-output stoma, with standard fluid advice. Signs of dehydration, blockage, a dark stoma or bleeding raise an urgent alert. There is no open stoma dataset yet, so this tool uses published guidance rules rather than a trained model.</p>
+<p><b>Example:</b> Margaret's ileostomy, 1.6 to 2.1 litres a day, dizzy and thirsty: red alert for dehydration.</p>
+
+<h3>🛡️ Prevention plan</h3>
+<p>A checklist that prevents flares and complications. It covers stopping smoking, avoiding anti-inflammatory painkillers, vaccines (and avoiding live vaccines when immunosuppressed), bone health, yearly blood tests, the date bowel-cancer surveillance colonoscopy is due, sun protection, cervical screening and mood.</p>
+
+<h3>📉 Monitoring charts</h3>
+<p>Type a series of calprotectin, activity score or CRP results. The agent draws each trend against action lines and spots a doubling or three rises in a row, which are often the first signs of a flare.</p>
+
+<h3>📊 Data analytics</h3>
+<p>Charts from the open IBDMDB cohort: calprotectin by diagnosis, how often disease was active over a year, ROC curves for both models, flare-model calibration (whether predicted risks match what happened), and which medicines were used. A table compares a simple rule, the explainable model and a black-box model.</p>
+
+<h3>✉️ Clinic letter, 📚 Open data, 💷 ROI calculator</h3>
+<p>The letter pulls every result into a numbered summary for the clinician to check and edit. Open data lists the datasets used now and planned. The ROI calculator works out costs, savings, payback and three-year return for an example NHS IBD service.</p>
+
+<h2>4. Reading the results</h2>
+<p>Results use traffic-light colours: <span class="pill green">green</span> means routine, <span class="pill amber">amber</span> means action is suggested, and <span class="pill red">red</span> means urgent attention. In explanation bars, red bars push the risk up and green bars pull it down, compared with an average person in the study.</p>
+
+<h2>5. Where the predictions come from</h2>
+<p>The <b>IBDMDB</b> study (part of the Integrative Human Microbiome Project) followed 131 people for about a year: 66 with Crohn's disease, 38 with colitis, and 27 people who had bowel symptoms but no IBD. Its clinical records are openly available. <code>model/build_dataset.py</code> extracts everyday clinical items, and <code>model/train_model.py</code> fits the two models and checks them on people they had not seen.</p>
+<ul>
+<li><b>Triage model</b> (98 people with a calprotectin result): AUROC 0.75. The calprotectin rule alone found 69% of IBD cases.</li>
+<li><b>Flare model</b> (1,149 visits from 89 people): AUROC 0.84, compared with 55% of flares found by assuming "next visit will look like this one".</li>
+<li>A more complex boosted-tree model did no better, so the app uses the explainable model.</li>
+</ul>
+<p>The cohort is small and comes from US centres, so the weights must be re-fitted and validated on local NHS data before any clinical use.</p>
+
+<h2>6. Safety and limits</h2>
+<ul><li>The agent suggests tests, reviews and referral routes; it never makes a diagnosis or prescribes. A clinician signs off every report.</li>
+<li>Calprotectin is not a cancer test: red flags always come first.</li>
+<li>Treatment suggestions are generic steps from guidelines; the IBD team chooses the medicine.</li>
+<li>Stoma rules are for adults; children and people with complex fluid needs need specialist plans.</li>
+<li>The model weights come from a research cohort, not from NHS patients.</li></ul>
+
+<h2>7. Privacy</h2>
+<p>Everything runs inside your web browser. The app has no database and sends no data to any server. When you close the page, the data is gone unless you exported a report. Do not enter real patient names or NHS numbers during evaluation.</p>
+
+<h2>8. Exporting a report</h2>
+<p>Press <b>Export report</b> to download an HTML summary of everything you ran, charts included. Open it in a browser and use <i>Print → Save as PDF</i> if you need a PDF. The report has space for a clinician's signature, because a person always makes the final decision.</p>
+
+<h2>9. Running and hosting the app</h2>
+<p><b>On your own computer:</b> download the repository and open <code>index.html</code> in Chrome, Edge, Firefox or Safari. No installation is needed.</p>
+<p><b>Source code:</b> <a href="https://github.com/Muthuuk/IBD-Sentinel">github.com/Muthuuk/IBD-Sentinel</a>. Live app: <a href="https://ibd-sentinel.onrender.com">https://ibd-sentinel.onrender.com</a>. Please cite the Zenodo DOI shown on the repository page if you use the software.</p>
+<p><b>On Render.com:</b> create a new <i>Blueprint</i> and point it at the repository. The included <code>render.yaml</code> sets up a free static site.</p>
+<p><b>On GitHub Pages:</b> in the repository go to <i>Settings → Pages</i>, choose <i>Deploy from a branch</i>, pick <code>main</code> and the root folder, then save.</p>
+<p><b>Model training (Google Colab):</b> <a href="https://colab.research.google.com/github/Muthuuk/IBD-Sentinel/blob/main/notebooks/IBD_Sentinel_Colab.ipynb" target="_blank" rel="noopener">open the notebook in Google Colab</a> (free, runs in your browser). It re-fits both models on the IBDMDB data and draws the charts. An optional section downloads the LIMUC colonoscopy images and trains an image model that grades colitis (Mayo 0-3); choose a GPU runtime for that part. On your own computer, run <code>python model/train_model.py</code>.</p>
+
+<h2>10. Giving feedback</h2>
+<p>Press <b>Give feedback</b>. The shared Microsoft Form opens in a new tab with IBD-Sentinel already selected. If it does not open, the built-in feedback page asks the same questions, including the System Usability Scale and the Toothbrush Test. Your feedback is used to improve the app and is reported, without names, in the ABH 2027 study.</p>
+
+<h2>11. Frequently asked questions</h2>
+<h3>Why does "needs a biologic" raise the flare risk?</h3><p>In the study, people who needed biologics had harder-to-control disease. The bar reflects that, not any harm from the medicine.</p>
+<h3>Can I change the thresholds?</h3><p>Yes. The rules are listed in <code>js/model.js</code>, so a local team can match its own protocol. Model weights are re-made by <code>model/train_model.py</code>.</p>
+<h3>Is any data sent away?</h3><p>No. Links to datasets and Colab only open those websites.</p>
+<p class="hint">Version 1.0.0 · Licence: MIT · Contact: muthu.ramachandran@forti5.tech</p>
+</div></body></html>

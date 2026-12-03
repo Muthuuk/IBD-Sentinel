@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IBD-Sentinel - AI agent for Crohn's disease, ulcerative colitis and stoma care</title>
+<meta name="description" content="AI agent for inflammatory bowel disease (Crohn's, ulcerative colitis) and stoma care: triage, prediction, treatment planning, prevention and monitoring. Research prototype for ABH 2027.">
+<link rel="stylesheet" href="css/style.css">
+<style>:root{--brand:#1B4F72;--brand-2:#1B6F7A;}</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="cube-wrap" aria-hidden="true"><div class="cube"><span class="f1">UC</span><span class="f2">CD</span><span class="f3">AS</span><span class="f4">Stoma</span><span class="f5">Data</span><span class="f6">Care</span></div></div>
+    <div>
+      <h1>IBD-Sentinel</h1>
+      <p>AI agent for Crohn's disease, ulcerative colitis and stoma care</p>
+    </div>
+  </div>
+  <nav class="top-actions" aria-label="Main actions">
+    <button class="btn3d gold" id="btnTour" type="button">▶ Guided tour</button>
+    <a class="btn3d light" href="guide.html">User guide</a>
+    <button class="btn3d light" id="btnFeedback" type="button">Give feedback</button>
+    <button class="btn3d light" id="btnReport" type="button">Export report</button>
+  </nav>
+</header>
+<div class="banner" role="note"><b>Research prototype.</b> IBD-Sentinel is for evaluation only. It is not a medical device, does not diagnose, and must not be used for real care decisions. Local IBD, stoma and shared-care protocols always take priority. Do not enter real patient details.</div>
+<main class="layout">
+  <section aria-label="Tools">
+    <div class="tiles" id="tiles"></div>
+    <div id="panel" aria-live="polite"></div>
+  </section>
+  <aside class="trace card" aria-label="Agent trace">
+    <h2>Agent trace</h2>
+    <p class="hint">Every step the agent takes: Perceive, Plan, Act, Check and Explain.</p>
+    <div class="row"><button class="btn3d small light" id="btnClear" type="button">Clear</button></div>
+    <ul class="trace-list" id="trace"></ul>
+  </aside>
+</main>
+<div class="tour hidden" id="tour" role="dialog" aria-label="Guided tour"></div>
+<footer class="foot">IBD-Sentinel v1.0.0 · ABH 2027 research prototype · Forti5 Technologies Ltd and CAIDS, UNISA · Open-source (MIT licence) · Models fitted on the open IBDMDB/HMP2 data (Lloyd-Price et al., Nature 2019) · <a href="https://github.com/Muthuuk/IBD-Sentinel">Source code</a> · <a href="https://colab.research.google.com/github/Muthuuk/IBD-Sentinel/blob/main/notebooks/IBD_Sentinel_Colab.ipynb" target="_blank" rel="noopener">Colab</a> · <a href="guide.html">User guide</a> · <a href="feedback.html">Feedback</a></footer>
+<script src="js/config.js"></script>
+<script src="js/weights.js"></script>
+<script src="js/core.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/model.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
