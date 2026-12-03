@@ -4,6 +4,7 @@
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Muthuuk/IBD-Sentinel/blob/main/notebooks/IBD_Sentinel_Colab.ipynb)
 [![Live app](https://img.shields.io/badge/Live%20app-ibd--sentinel.onrender.com-2A9D8F)](https://ibd-sentinel.onrender.com)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24791556.svg)](https://doi.org/10.5281/zenodo.24791556)
 [![Licence: MIT](https://img.shields.io/badge/Licence-MIT-blue)](LICENSE)
 
 | | |
@@ -35,4 +36,4 @@ IBD-Sentinel is a research prototype for evaluation only. It is **not a medical 
 ## Author and citation
 
 Prof Muthu Ramachandran, Forti5 Technologies Ltd and CAIDS, University of South Africa (ORCID [0000-0002-5303-3100](https://orcid.org/0000-0002-5303-3100)).
-Please cite using the metadata in [CITATION.cff](CITATION.cff). Accompanies an ABH 2027 conference paper: [ABH 2027, Rome, 22-23 July 2027](https://abh.scitevents.org/Home.aspx).
+Please cite the Zenodo DOI [10.5281/zenodo.24791556](https://doi.org/10.5281/zenodo.24791556) (details in [CITATION.cff](CITATION.cff)). Accompanies an ABH 2027 conference paper: [ABH 2027, Rome, 22-23 July 2027](https://abh.scitevents.org/Home.aspx).

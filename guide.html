@@ -85,7 +85,7 @@
 
 <h2>9. Running and hosting the app</h2>
 <p><b>On your own computer:</b> download the repository and open <code>index.html</code> in Chrome, Edge, Firefox or Safari. No installation is needed.</p>
-<p><b>Source code:</b> <a href="https://github.com/Muthuuk/IBD-Sentinel">github.com/Muthuuk/IBD-Sentinel</a>. Live app: <a href="https://ibd-sentinel.onrender.com">https://ibd-sentinel.onrender.com</a>. Please cite the Zenodo DOI shown on the repository page if you use the software.</p>
+<p><b>Source code:</b> <a href="https://github.com/Muthuuk/IBD-Sentinel">github.com/Muthuuk/IBD-Sentinel</a>. Live app: <a href="https://ibd-sentinel.onrender.com">https://ibd-sentinel.onrender.com</a>. Archived on Zenodo: <a href="https://doi.org/10.5281/zenodo.24791556">doi.org/10.5281/zenodo.24791556</a>. Please cite this DOI if you use the software.</p>
 <p><b>On Render.com:</b> create a new <i>Blueprint</i> and point it at the repository. The included <code>render.yaml</code> sets up a free static site.</p>
 <p><b>On GitHub Pages:</b> in the repository go to <i>Settings → Pages</i>, choose <i>Deploy from a branch</i>, pick <code>main</code> and the root folder, then save.</p>
 <p><b>Model training (Google Colab):</b> <a href="https://colab.research.google.com/github/Muthuuk/IBD-Sentinel/blob/main/notebooks/IBD_Sentinel_Colab.ipynb" target="_blank" rel="noopener">open the notebook in Google Colab</a> (free, runs in your browser). It re-fits both models on the IBDMDB data and draws the charts. An optional section downloads the LIMUC colonoscopy images and trains an image model that grades colitis (Mayo 0-3); choose a GPU runtime for that part. On your own computer, run <code>python model/train_model.py</code>.</p>
