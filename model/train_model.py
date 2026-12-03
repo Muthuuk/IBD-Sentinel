@@ -171,7 +171,7 @@ def cohort_charts(p, v):
         s = vv[vv.diagnosis == dx].groupby("block")["active"].mean()
         act[name] = [round(float(s.get(k, np.nan)) * 100, 1) if k in s.index else None for k in range(7)]
     meds = {lab: int(v.groupby("pid")[c].max().fillna(0).sum()) for c, lab in
-            [("asa5", "5-ASA"), ("steroid", "Steroid / immunosuppressant"), ("immunomod", "Thiopurine / methotrexate"), ("biologic", "Biologic")]}
+            [("asa5", "5-ASA"), ("steroid", "Steroid"), ("immunomod", "Thiopurine / MTX"), ("biologic", "Biologic")]}
     return {
         "people": p.diagnosis.value_counts().rename({"CD": "Crohn's disease", "UC": "Ulcerative colitis", "nonIBD": "No IBD"}).to_dict(),
         "calprotectin_bands": {"labels": labels, "groups": calp},

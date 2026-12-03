@@ -113,7 +113,7 @@
     const out = $("#flOut");
     out.innerHTML = `<div class="result ${r.colour}">${html}</div>`;
     out.append(Core.bars(r.contributions));
-    out.append(h("p", { class: "hint" }, "Red bars push the risk up, green bars pull it down, compared with an average visit in the study. The biologic bar reflects that people who need biologics tend to have harder-to-control disease - it does not mean the medicine causes flares."));
+    out.append(h("p", { class: "hint" }, "Red bars push the risk up and green bars pull it down. Measurements are compared with an average visit in the study; yes/no items show only when they apply. The biologic bar reflects that people who need biologics tend to have harder-to-control disease - it does not mean the medicine causes flares."));
     Core.trace("Act", `Flare model: ${pct(r.probability)} (${r.level}).`, r.level === "High" ? "alert" : "check");
     Core.addReport("Flare forecast", out.innerHTML);
   }

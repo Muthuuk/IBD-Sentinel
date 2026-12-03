@@ -28,11 +28,14 @@
   function logistic(task, x) {
     const m = W[task];
     let z = m.intercept;
-    const contributions = m.features.map((f) => {
+    const contributions = [];
+    m.features.forEach((f) => {
       const v = x[f.id] == null ? f.mean : x[f.id];
       z += f.w * v;
-      // contribution compared with an "average" person in the study (keeps the bars readable)
-      return { label: f.label, value: f.w * (v - f.mean) };
+      // yes/no items count only when present; measurements are compared with the study average
+      const binary = f.mean > 0 && f.mean < 1 && (v === 0 || v === 1);
+      const value = binary ? f.w * v : f.w * (v - f.mean);
+      if (Math.abs(value) > 0.005) contributions.push({ label: f.label, value });
     });
     return { probability: sigmoid(z), contributions, auroc: m.auroc_logistic };
   }

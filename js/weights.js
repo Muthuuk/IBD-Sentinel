@@ -539,8 +539,8 @@
   },
   "people_ever_on": {
    "5-ASA": 34,
-   "Steroid / immunosuppressant": 59,
-   "Thiopurine / methotrexate": 23,
+   "Steroid": 59,
+   "Thiopurine / MTX": 23,
    "Biologic": 28
   },
   "visits": 1420
