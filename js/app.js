@@ -408,8 +408,22 @@
       action: () => { $("#v_dx").value = "UC"; $("#v_yrs").value = 9; $("#v_ster").value = 0; setTicks("pv", ["immuno", "thiopurine", "female", "fluDone"]); runPrev(); } },
     { module: "analytics", title: "Graphic analytics from open data", text: "These charts come from the open IBDMDB study: calprotectin by diagnosis, how often disease is active over a year, and how well each model performs (ROC curves and calibration)." },
     { module: "letter", title: "Clinic letter", text: "Every result from the tour is pulled into one structured letter for the clinician to check, edit and send." },
+    { module: "blood", title: "My blood test results", text: "Upload a PDF or photo of a blood test report, or type the numbers. Everything stays on this device. In this made-up example CRP is raised and iron, vitamin B12, vitamin D, potassium and magnesium are low, as can happen in a Crohn's flare or with a high-output stoma.",
+      action: () => { if (bloodUI) bloodUI.example(); } },
     { module: "roi", title: "Return on investment", text: "Press 'Calculate ROI' to see costs, savings and payback for an example NHS IBD service.", action: () => $("#roiRun").click() },
   ];
+
+
+  /* ---------- My blood test results (shared reader in js/bloodtests.js; everything stays in the browser) ---------- */
+  let bloodUI = null;
+  function renderBlood(p) {
+    const card = h("div", { class: "card" });
+    const root = document.createElement("div");
+    root.style.setProperty("--bt-accent", "#B03A2E");
+    card.append(root);
+    p.append(card);
+    bloodUI = window.BloodTests.mount(root, { app: "ibd-sentinel", onTrace: (step, text, kind) => Core.trace(step, text, kind) });
+  }
 
   Core.init({
     modules: [
@@ -424,6 +438,7 @@
       { id: "analytics", icon: "📊", label: "Data analytics", desc: "Open IBDMDB cohort", render: renderAnalytics, color: "#7D3C98" },
       { id: "letter", icon: "✉️", label: "Clinic letter", desc: "Structured summary", render: renderLetter, color: "#34495E" },
       { id: "data", icon: "📚", label: "Open data", desc: "Datasets and Colab", render: renderData, color: "#5D6D7E" },
+      { id: "blood", icon: "🩸", label: "My blood test results", desc: "Upload or type, explained simply", render: renderBlood, color: "#B03A2E" },
       { id: "roi", icon: "💷", label: "ROI calculator", desc: "Costs and savings", render: renderROI, color: "#E76F51" },
     ],
     tour,
