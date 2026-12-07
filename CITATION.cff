@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using these metadata."
 title: "IBD-Sentinel: AI agent for Crohn's disease, ulcerative colitis and stoma care"
-version: 1.0.0
+version: "1.1.0"
 doi: 10.5281/zenodo.24791556
-date-released: 2026-12-03
+date-released: 2026-12-07
 license: MIT
 repository-code: "https://github.com/Muthuuk/IBD-Sentinel"
 url: "https://ibd-sentinel.onrender.com"
