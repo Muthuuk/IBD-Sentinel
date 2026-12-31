@@ -12,9 +12,41 @@
   const checkList = (items, cls) => h("div", {}, ...items.map((s) => h("label", { class: "check" }, h("input", { type: "checkbox", value: s.id, class: cls }), s.text)));
   const ticked = (cls) => [...document.querySelectorAll("." + cls + ":checked")].map((i) => i.value);
   const setTicks = (cls, ids) => document.querySelectorAll("." + cls).forEach((i) => (i.checked = ids.includes(i.value)));
-  const field = (id, label, attrs) => h("div", {}, h("label", { for: id }, label), h("input", Object.assign({ type: "number", step: "any", id }, attrs || {})));
+  const field = (id, label, attrs) => h("div", {}, h("label", { for: id }, label), h("input", Object.assign({ type: "text", inputmode: "decimal", autocomplete: "off", id }, attrs || {})));
   const select = (id, label, opts) => h("div", {}, h("label", { for: id }, label), h("select", { id }, ...opts.map(([v, t]) => h("option", { value: v }, t))));
   const val = (id) => { const e = $("#" + id); return e ? e.value : ""; };
+
+  /* Checking typed results. The boxes are plain text, not number-only boxes, because browsers disagree about "1,200"
+   * in a number box: some read 1200, others blank it without a word. Every box is read by labvalue.js instead. */
+  const FC = { max: 30000, unit: ["ug/g", "mcg/g", "mg/kg"], cuts: [100, 250] };
+  const LIMITS = {
+    t_fc: FC, t_rep: FC, f_fc: { max: 30000, unit: FC.unit }, g_fc: FC, mo_fc: FC,
+    tw_st: { max: 60 }, h_stools: { max: 60 }, f_score: { max: 60 }, mo_sc: { max: 60 },
+    tw_hr: { min: 20, max: 250, unit: ["bpm"], cuts: [90] },
+    tw_t: { min: 30, max: 45, unit: ["c"], hint: "enter the temperature in \u00b0C, for example 37.0 (this may be \u00b0F)" },
+    tw_hb: { min: 25, max: 250, unit: ["g/l"], cuts: [105], hint: "enter haemoglobin in g/L, for example 132 (this may be g/dL)" },
+    tw_esr: { max: 200, cuts: [30] }, tw_crp: { max: 700, unit: ["mg/l"], cuts: [30] }, mo_crp: { max: 700, unit: ["mg/l"], cuts: [5, 30] },
+    f_age: { max: 120 }, mo_age: { max: 120 }, p_ster: { max: 50 }, v_yrs: { max: 110 }, v_ster: { max: 12 },
+    s_out: { max: 15, unit: ["l"], cuts: [1.5], hint: "enter each day in litres, for example 1.8 (this may be mL)" },
+  };
+  const nval = (id) => { const r = LabValue.check(val(id), LIMITS[id]); return r.ok && r.value != null ? r.value : ""; };
+  const nseries = (id) => LabValue.series(val(id), LIMITS[id]).map((r) => r.value);
+  /** True if every box can be read. If not, nothing is calculated: the person is told which entry, and why. */
+  function readable(outSel, ids, lists) {
+    const bad = [];
+    const look = (id, r) => { if (!r.ok) bad.push([(document.querySelector(`label[for="${id}"]`) || {}).textContent || id, r]); };
+    (ids || []).forEach((id) => look(id, LabValue.check(val(id), LIMITS[id])));
+    (lists || []).forEach((id) => LabValue.series(val(id), LIMITS[id]).forEach((r) => look(id, r)));
+    if (!bad.length) return true;
+    $(outSel).innerHTML = `<div class="result amber" role="alert"><p><b>Please check what was typed. No advice has been given.</b></p><ul>${bad.map(([l, r]) => `<li>${esc(l)}: "${esc(r.typed)}" was not used because ${esc(r.why)}.</li>`).join("")}</ul></div>`;
+    Core.trace("Check", `${bad.length} entry(ies) could not be read, so nothing was calculated.`, "alert");
+    return false;
+  }
+  /** Show how each result was understood, so a misreading can be seen. */
+  const readAs = (id, name, unit) => {
+    const r = LabValue.check(val(id), LIMITS[id]);
+    return r.ok && r.value != null ? `<p class="hint">${name} read as <b>${r.sign === ">" ? "over " : r.sign === "<" ? "under " : ""}${r.value} ${unit}</b>.</p>` : "";
+  };
   const pct = (p) => Math.round(p * 100) + "%";
   const chartBox = (svg) => h("div", { class: "chartbox", html: svg });
 
@@ -31,11 +63,12 @@
       h("div", { id: "triOut" })));
   }
   function runTriage() {
-    const inp = { calprotectin: val("t_fc"), repeat: val("t_rep"), diarrhoea: $("#t_diar").checked, family: $("#t_fam").checked, redFlags: ticked("rf") };
+    if (!readable("#triOut", ["t_fc", "t_rep"])) return;
+    const inp = { calprotectin: nval("t_fc"), repeat: nval("t_rep"), diarrhoea: $("#t_diar").checked, family: $("#t_fam").checked, redFlags: ticked("rf") };
     Core.trace("Perceive", `Calprotectin ${inp.calprotectin || "not given"}${inp.repeat ? ", repeat " + inp.repeat : ""}; ${inp.redFlags.length} red flag(s).`);
     const r = M.triage(inp); state.triage = Object.assign({ inp }, r);
     Core.trace("Plan", r.flags.length ? "Red flags found: cancer pathway checked before IBD." : "No red flags: apply the York calprotectin pathway.");
-    let html = `<p><b>Pathway:</b> ${esc(r.path.text)}</p>`;
+    let html = readAs("t_fc", "Calprotectin", "\u00b5g/g") + readAs("t_rep", "Repeat calprotectin", "\u00b5g/g") + `<p><b>Pathway:</b> ${esc(r.path.text)}</p>`;
     if (r.model) html += `<p><span class="pill ${r.model.probability >= 0.75 ? "red" : r.model.probability >= 0.5 ? "amber" : "green"}">Model</span> Estimated chance of IBD in a referred group like the study: <b>${pct(r.model.probability)}</b> <span class="hint">(cross-checked AUROC ${r.model.auroc.toFixed(2)} on 98 people)</span></p>`;
     html += `<p><b>Suggested action:</b> ${esc(r.action)}</p>`;
     const out = $("#triOut");
@@ -71,7 +104,8 @@
       h("div", { class: "row" }, h("button", { class: "btn3d", type: "button", onclick: runMayo }, "Score colitis activity")), h("div", { id: "mayoOut" })));
   }
   function runHBI() {
-    const r = M.hbi({ wellbeing: val("h_well"), pain: val("h_pain"), stools: val("h_stools"), mass: val("h_mass"), complications: ticked("hc") });
+    if (!readable("#hbiOut", ["h_stools"])) return;
+    const r = M.hbi({ wellbeing: val("h_well"), pain: val("h_pain"), stools: nval("h_stools"), mass: val("h_mass"), complications: ticked("hc") });
     state.score = { dx: "CD", name: "HBI", ...r };
     const html = `<p><span class="pill ${r.colour}">${r.band}</span> Harvey-Bradshaw Index <b>${r.score}</b></p>`;
     $("#hbiOut").innerHTML = `<div class="result ${r.colour}">${html}</div>`;
@@ -79,8 +113,9 @@
     Core.addReport("Crohn's activity (HBI)", html);
   }
   function runMayo() {
+    if (!readable("#mayoOut", ["tw_st", "tw_hr", "tw_t", "tw_hb", "tw_esr", "tw_crp"])) return;
     const r = M.partialMayo({ freq: val("m_freq"), bleed: val("m_bleed"), global: val("m_glob") });
-    const tw = M.trueloveWitts({ bloodyStools: val("tw_st"), hr: val("tw_hr"), temp: val("tw_t"), hb: val("tw_hb"), esr: val("tw_esr"), crp: val("tw_crp") });
+    const tw = M.trueloveWitts({ bloodyStools: nval("tw_st"), hr: nval("tw_hr"), temp: nval("tw_t"), hb: nval("tw_hb"), esr: nval("tw_esr"), crp: nval("tw_crp") });
     state.score = { dx: "UC", name: "partial Mayo", ...r }; state.tw = tw;
     const colour = tw.severe ? "red" : r.colour;
     const html = `<p><span class="pill ${r.colour}">${r.band}</span> Partial Mayo score <b>${r.score}</b> out of 9</p><p><b>Acute severe colitis check:</b> ${esc(tw.text)}</p>`;
@@ -106,7 +141,8 @@
   }
   function useScore() { if (state.score) { $("#f_dx").value = state.score.dx; $("#f_score").value = state.score.score; Core.trace("Plan", `Re-used the ${state.score.name} score of ${state.score.score}.`); } }
   function runFlare() {
-    const inp = { diagnosis: val("f_dx"), score: val("f_score"), calprotectin: val("f_fc"), age: val("f_age"), biologic: $("#f_bio").checked };
+    if (!readable("#flOut", ["f_score", "f_fc", "f_age"])) return;
+    const inp = { diagnosis: val("f_dx"), score: nval("f_score"), calprotectin: nval("f_fc"), age: nval("f_age"), biologic: $("#f_bio").checked };
     Core.trace("Perceive", `${inp.diagnosis}, score ${inp.score || 0}, calprotectin ${inp.calprotectin || "unknown"}.`);
     const r = M.flareRisk(inp); state.flare = Object.assign({ inp }, r);
     const html = `<p><span class="pill ${r.colour}">${r.level}</span> Chance the disease is active at the next review: <b>${pct(r.probability)}</b> <span class="hint">(about 1 in 6 study visits were followed by active disease)</span></p><p><b>Suggested action:</b> ${esc(r.action)}</p>`;
@@ -133,7 +169,8 @@
       h("div", { class: "row" }, h("button", { class: "btn3d", type: "button", onclick: runTreat }, "Build plan")), h("div", { id: "trOut" })));
   }
   function runTreat() {
-    const inp = { diagnosis: val("p_dx"), severity: val("p_sev"), steroidCourses: val("p_ster"), flags: ticked("pf") };
+    if (!readable("#trOut", ["p_ster"])) return;
+    const inp = { diagnosis: val("p_dx"), severity: val("p_sev"), steroidCourses: nval("p_ster"), flags: ticked("pf") };
     const r = M.treatmentPlan(inp), g = M.preBiologic(ticked("pb"));
     state.plan = Object.assign({ inp, gate: g }, r);
     Core.trace("Perceive", `${inp.diagnosis}, ${inp.severity} flare, ${inp.flags.length} personal factor(s).`);
@@ -169,7 +206,8 @@
   }
   function runGJ() {
     const dir = val("g_dir");
-    const inp = dir === "AS" ? { direction: "AS", gut: ticked("gg"), calprotectin: val("g_fc"), il17: $("#g_il17").checked, nsaid: $("#g_nsaid").checked } : { direction: "IBD", ibp: ticked("gi"), uveitis: $("#g_uv").checked };
+    if (dir === "AS" && !readable("#gjOut", ["g_fc"])) return;
+    const inp = dir === "AS" ? { direction: "AS", gut: ticked("gg"), calprotectin: nval("g_fc"), il17: $("#g_il17").checked, nsaid: $("#g_nsaid").checked } : { direction: "IBD", ibp: ticked("gi"), uveitis: $("#g_uv").checked };
     const r = M.gutJoint(inp); state.gj = Object.assign({ inp }, r);
     const html = `<ul>${r.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul><p class="hint">For long-term spine monitoring, see the companion SpA-Sentinel app (https://spa-sentinel.onrender.com).</p>`;
     $("#gjOut").innerHTML = `<div class="result ${r.colour}">${html}</div>`;
@@ -188,7 +226,8 @@
       h("div", { class: "row" }, h("button", { class: "btn3d", type: "button", onclick: runStoma }, "Check")), h("div", { id: "stOut" })));
   }
   function runStoma() {
-    const inp = { type: val("s_type"), outputs: val("s_out").split(/[,;\s]+/).filter(Boolean), signs: ticked("ss") };
+    if (!readable("#stOut", [], ["s_out"])) return;
+    const inp = { type: val("s_type"), outputs: nseries("s_out"), signs: ticked("ss") };
     const r = M.stoma(inp); state.stoma = Object.assign({ inp }, r);
     Core.trace("Perceive", `${inp.type}; ${r.outputs.length} day(s) of output; ${inp.signs.length} sign(s).`);
     const html = `<ul>${r.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
@@ -210,7 +249,8 @@
       h("div", { class: "row" }, h("button", { class: "btn3d", type: "button", onclick: runPrev }, "Make plan")), h("div", { id: "pvOut" })));
   }
   function runPrev() {
-    const t = ticked("pv"), inp = { diagnosis: val("v_dx"), years: val("v_yrs"), steroidMonths: parseFloat(val("v_ster")) || 0 };
+    if (!readable("#pvOut", ["v_yrs", "v_ster"])) return;
+    const t = ticked("pv"), inp = { diagnosis: val("v_dx"), years: nval("v_yrs"), steroidMonths: nval("v_ster") || 0 };
     t.forEach((k) => (inp[k] = true));
     const r = M.prevention(inp); state.prev = r;
     const html = `<p><b>${r.due}</b> item(s) need action.</p><ul class="plan">${r.items.map((i) => `<li><span class="pill ${i.status}">${i.status === "green" ? "OK" : i.status === "red" ? "Now" : "Due"}</span> ${esc(i.text)}</li>`).join("")}</ul>`;
@@ -268,7 +308,7 @@
   function renderMonitor(p) {
     p.append(h("div", { class: "card" },
       h("h2", {}, "Monitoring charts for one person"),
-      h("p", { class: "hint" }, "Type results from successive visits, separated by commas (oldest first), or load a test person below. Two things then happen: safety rules check the trend against the action lines and spot doubling or steady rises, and the AI flare model estimates the chance the disease is active at the next review."),
+      h("p", { class: "hint" }, "Type results from successive visits, oldest first, with a comma and a space between them (for example 90, 95, 1,050), or load a test person below. Two things then happen: safety rules check the trend against the action lines and spot doubling or steady rises, and the AI flare model estimates the chance the disease is active at the next review."),
       h("h3", {}, "Load a test person"),
       h("div", { class: "grid2" },
         h("div", {}, h("label", { for: "mo_person" }, "Real, anonymised person from the open IBDMDB study"), h("select", { id: "mo_person" }, h("option", { value: "" }, "Choose a person..."))),
@@ -287,9 +327,9 @@
       h("div", { class: "row" }, h("button", { class: "btn3d", type: "button", onclick: () => { state.moSource = null; runMonitor(); } }, "Draw charts and forecast")), h("div", { id: "moOut" })));
     fillPeople();
   }
-  const series = (id) => val(id).split(/[,;\s]+/).filter(Boolean).map(Number).filter((n) => !isNaN(n));
   function runMonitor() {
-    const fc = series("mo_fc"), sc = series("mo_sc"), crp = series("mo_crp");
+    if (!readable("#moOut", ["mo_age"], ["mo_fc", "mo_sc", "mo_crp"])) return;
+    const fc = nseries("mo_fc"), sc = nseries("mo_sc"), crp = nseries("mo_crp");
     const out = $("#moOut"); out.innerHTML = "";
     const parts = [];
     if (fc.length) { const t = M.trend(fc, { amber: 100, red: 250 }); parts.push(["Calprotectin", t]); out.append(chartBox(C.lines("Faecal calprotectin", fc.map((_, i) => "Visit " + (i + 1)), { Calprotectin: fc }, [{ value: 100, label: "100 watch", colour: "#B9770E" }, { value: 250, label: "250 act", colour: "#C0392B" }], "micrograms/g"))); }
@@ -298,9 +338,10 @@
     if (!parts.length) { out.innerHTML = `<div class="result amber">Enter at least one series of results, or load a test person.</div>`; return; }
     const worst = parts.some(([, t]) => t.colour === "red") ? "red" : parts.some(([, t]) => t.colour === "amber") ? "amber" : "green";
     const src = state.moSource ? `<p class="hint">Data: ${esc(state.moSource)}.</p>` : "";
-    const html = `<h3>Safety rules: trend check</h3>${src}<ul>${parts.map(([n, t]) => `<li><b>${n}:</b> ${esc(t.text)}</li>`).join("")}</ul>`;
+    const how = LabValue.series(val("mo_fc"), LIMITS.mo_fc).map((r) => (r.sign === ">" ? "over " : r.sign === "<" ? "under " : "") + r.value).join("; ");
+    const html = `<h3>Safety rules: trend check</h3>${src}${how ? `<p class="hint">Calprotectin read as <b>${esc(how)}</b>.</p>` : ""}<ul>${parts.map(([n, t]) => `<li><b>${n}:</b> ${esc(t.text)}</li>`).join("")}</ul>`;
     // AI forecast: the flare model fitted on the IBDMDB visits, applied to the latest results
-    const inp = { diagnosis: val("mo_dx"), score: sc.length ? sc[sc.length - 1] : 0, calprotectin: fc.length ? fc[fc.length - 1] : "", age: val("mo_age"), biologic: $("#mo_bio").checked };
+    const inp = { diagnosis: val("mo_dx"), score: sc.length ? sc[sc.length - 1] : 0, calprotectin: fc.length ? fc[fc.length - 1] : "", age: nval("mo_age"), biologic: $("#mo_bio").checked };
     const r = M.flareRisk(inp);
     const ai = h("div", { class: "result " + r.colour, html: `<h3>AI forecast: flare model</h3><p><span class="pill ${r.colour}">${r.level}</span> Chance the disease is active at the next review: <b>${pct(r.probability)}</b>, from the latest results (calprotectin ${inp.calprotectin === "" ? "not given" : inp.calprotectin}, score ${inp.score}).</p><p><b>Suggested action:</b> ${esc(r.action)}</p><p class="hint">The model learned from ${W.flare.n_rows.toLocaleString("en-GB")} visits by ${W.flare.n_people} people in the open IBDMDB study and scored ${W.flare.auroc_logistic.toFixed(2)} (AUROC) on people it had never seen. The bars show what pushed this estimate up (red) or down (green). The rules above always take priority.</p>` });
     ai.append(Core.bars(r.contributions));

@@ -20,7 +20,9 @@
   "use strict";
 
   const W = global.IBD_WEIGHTS || (typeof require !== "undefined" ? require("./weights.js") : null);
-  const num = (v) => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+  const LV = global.LabValue || (typeof require !== "undefined" ? require("./labvalue.js") : null);
+  // A value the reader cannot understand is null here; the screens (and calprotectinPathway) say so before this point.
+  const num = (v) => { const r = LV.read(v); return r.ok ? r.value : null; };
   const sigmoid = (z) => 1 / (1 + Math.exp(-z));
   const log2 = (v) => Math.log(Math.max(5, v)) / Math.LN2;
 
@@ -51,6 +53,10 @@
 
   /** York faecal calprotectin care pathway. fc and repeat in micrograms per gram. */
   function calprotectinPathway(fc, repeat) {
+    for (const x of [repeat, fc]) {
+      const r = LV.check(x, { max: 30000, unit: ["ug/g", "mcg/g", "mg/kg"], cuts: [100, 250] });
+      if (!r.ok) return { band: "invalid", colour: "amber", text: `The calprotectin result "${r.typed}" was not used: ${r.why}. No advice is given until it is corrected.` };
+    }
     fc = num(fc); repeat = num(repeat);
     if (fc == null) return { band: "none", colour: "", text: "No calprotectin result entered. Ask for a faecal calprotectin test if the person is under 60 with lower bowel symptoms and no red flags." };
     const v = repeat != null ? repeat : fc;
@@ -64,8 +70,8 @@
 
   function triage(inp) {
     const flags = (inp.redFlags || []).map((id) => RED_FLAGS.find((r) => r.id === id)).filter(Boolean);
-    const fc = num(inp.calprotectin);
-    const path = calprotectinPathway(fc, inp.repeat);
+    const path = calprotectinPathway(inp.calprotectin, inp.repeat);
+    const fc = path.band === "invalid" ? null : num(inp.calprotectin);
     const model = fc == null ? null : logistic("triage", {
       log2_calprotectin: log2(num(inp.repeat) != null ? num(inp.repeat) : fc),
       diarrhoea_2wk: inp.diarrhoea ? 1 : 0, family_history: inp.family ? 1 : 0,
